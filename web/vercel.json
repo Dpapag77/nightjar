@@ -1,0 +1,13 @@
+{
+  "outputDirectory": "public",
+  "buildCommand": "",
+  "functions": { "api/fetch.js": { "maxDuration": 30 } },
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), magnetometer=(self)" }
+    ] }
+  ]
+}

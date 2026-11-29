@@ -201,6 +201,56 @@ async function ipIntel(run, ip, node) {
   return out;
 }
 
+/* ---------- open ports (Shodan InternetDB, no key) ---------- */
+// InternetDB: GET https://internetdb.shodan.io/{ip} -> { ip, ports[], hostnames[], cpes[], tags[], vulns[] }.
+// No API key. Shodan refreshes it about weekly and allows non-commercial use. It reports what Shodan's
+// own scanners saw, so Nightjar never touches the target itself.
+const RISKY_PORTS = {
+  21: ['med', 'FTP (unencrypted file sharing)'], 23: ['high', 'Telnet (unencrypted remote login)'],
+  445: ['high', 'SMB Windows file sharing'], 1433: ['med', 'Microsoft SQL Server'], 2375: ['high', 'Docker API without TLS'],
+  3306: ['med', 'MySQL database'], 3389: ['med', 'Remote Desktop (RDP)'], 5432: ['med', 'PostgreSQL database'],
+  5900: ['med', 'VNC remote screen'], 6379: ['high', 'Redis database'], 7547: ['med', 'TR-069 router management'],
+  9200: ['high', 'Elasticsearch'], 11211: ['med', 'Memcached'], 27017: ['high', 'MongoDB database']
+};
+const PORT_NAME = { 22: 'SSH', 25: 'SMTP mail', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 143: 'IMAP', 443: 'HTTPS', 465: 'SMTPS', 587: 'mail submission', 993: 'IMAPS', 995: 'POP3S', 8080: 'HTTP alt', 8443: 'HTTPS alt' };
+const BAD_TAGS = { malware: 'high', c2: 'high', compromised: 'high', honeypot: 'med', scanner: 'med', proxy: 'info', vpn: 'info', tor: 'info', 'self-signed': 'info', 'eol-product': 'med', 'eol-os': 'med', cdn: 'info', cloud: 'info' };
+const isPrivateV4 = ip => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip);
+
+// Turn an InternetDB answer into findings + flags. Pure, so tests can feed it fixtures.
+function portSummary(j) {
+  const ports = [...new Set((j && j.ports) || [])].filter(Number.isInteger).sort((a, b) => a - b);
+  const label = p => `${p}${RISKY_PORTS[p] ? ' ' + RISKY_PORTS[p][1] : PORT_NAME[p] ? ' ' + PORT_NAME[p] : ''}`;
+  const flags = [];
+  ports.forEach(p => { const r = RISKY_PORTS[p]; if (r) flags.push([r[0], `Port ${p} is open to the internet: ${r[1]}. These are often attacked or left open by mistake.`]); });
+  const vulns = (j && j.vulns) || [];
+  if (vulns.length) flags.push([vulns.length >= 10 ? 'high' : 'med', `Shodan lists ${plural(vulns.length, 'known vulnerability', 'known vulnerabilities')} for software on this address (${vulns.slice(0, 3).join(', ')}${vulns.length > 3 ? '…' : ''}). Matched by version, so some may already be patched.`]);
+  const tags = (j && j.tags) || [];
+  tags.forEach(t => { const lvl = BAD_TAGS[t]; if (lvl && lvl !== 'info') flags.push([lvl, `Shodan tags this address “${t}”.`]); });
+  return { ports, list: ports.map(label), tags, vulns, cpes: (j && j.cpes) || [], hostnames: (j && j.hostnames) || [], flags };
+}
+
+async function openPorts(run, ip, node) {
+  if (!isIPv4(ip)) return { note: 'IPv4 only' };
+  if (isPrivateV4(ip)) return { note: 'Private address — not on the internet' };
+  let j;
+  try { j = await run.json('Open ports (InternetDB)', `https://internetdb.shodan.io/${ip}`, { timeout: 12000 }); }
+  catch (e) { if (e.code === 404) return { none: true }; throw e; }
+  if (!j || j.detail || !Array.isArray(j.ports)) return { none: true };
+  const s = portSummary(j);
+  s.hostnames.slice(0, 5).forEach(h => run.g.link(node, run.g.add(regDomain(h) === h ? 'domain' : 'sub', h), 'seen as (Shodan)'));
+  return s;
+}
+function reportPorts(run, ip, s, prefix = '') {
+  if (s.note) return s.note;
+  if (s.none) { run.find('Open ports', prefix + 'Shodan', 'No record — Shodan has not seen anything open here lately'); return 'No record'; }
+  run.find('Open ports', prefix + 'Ports', s.list.join(' · ') || 'none seen');
+  if (s.tags.length) run.find('Open ports', prefix + 'Shodan tags', s.tags.join(', '));
+  if (s.cpes.length) run.find('Open ports', prefix + 'Software', s.cpes.slice(0, 6).join(', '));
+  if (s.vulns.length) run.find('Open ports', prefix + 'Known CVEs', s.vulns.slice(0, 12).join(', ') + (s.vulns.length > 12 ? ` (+${s.vulns.length - 12} more)` : ''));
+  s.flags.forEach(([lvl, text]) => run.flag(lvl, prefix ? `${ip}: ${text}` : text));
+  return s.ports.length ? plural(s.ports.length, 'open port') : 'none seen';
+}
+
 async function pivotIP(run, ip) {
   const g = run.g; run.subject = ip;
   const node = g.add('ip', ip); if (!run.c.root) run.c.root = node;
@@ -226,6 +276,7 @@ async function pivotIP(run, ip) {
     if (s.registrant) { const o = g.add('org', s.registrant); g.link(node, o, 'allocated to'); run.find('Registry', 'Holder', s.registrant); }
     return s.name;
   });
+  await run.step('Open ports (Shodan InternetDB)', async () => reportPorts(run, ip, await openPorts(run, ip, node)));
 }
 
 async function pivotDomain(run, host) {
@@ -410,6 +461,14 @@ async function pivotDomain(run, host) {
     const cdn = outs.find(o => o.org && CDN_RE.test(o.org));
     if (cdn) run.flag('info', `Served through ${cdn.org.replace(/^AS\d+\s*/, '')} — the real server is hidden behind it.`);
     return outs[0].asn || '';
+  });
+
+  await run.step('Open ports (Shodan InternetDB)', async () => {
+    const v4 = ips.filter(isIPv4).slice(0, 3);
+    if (!v4.length) return 'No IPv4 address';
+    const outs = await Promise.all(v4.map(ip => openPorts(run, ip, g.add('ip', ip)).catch(e => ({ note: e.message }))));
+    const notes = outs.map((o, i) => reportPorts(run, v4[i], o, v4.length > 1 ? v4[i] + ' · ' : ''));
+    return notes[0];
   });
 }
 

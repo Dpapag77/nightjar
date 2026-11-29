@@ -4,7 +4,7 @@ Android app. Five tabs:
 
 | Tab | What it does |
 |---|---|
-| **Pivot** | Type a domain, IP, email or link. Runs every lookup that fits (DNS, DMARC/SPF, registration, certificate logs, live site + certificate, Wayback, hosting/ASN, redirects), links the results into a graph, and saves a case with a SHA-256 of every source. Tap any dot to pivot from it. |
+| **Pivot** | Type a domain, IP, email or link. Runs every lookup that fits (DNS, DMARC/SPF, registration, certificate logs, live site + certificate, Wayback, hosting/ASN, open ports, redirects), links the results into a graph, and saves a case with a SHA-256 of every source. Tap any dot to pivot from it. |
 | **Hunt** | Generates typo / look-alike / fake-ending versions of a domain and shows which are registered and which can send email. |
 | **Watch** | Re-checks domains in the background (every 3–24 h) and notifies you about DNS changes, new subdomains, downtime, certificate swaps/expiry and new lookalikes. |
 | **Sweep** | Room sweep (camera Wi-Fi names, camera ports on the local network, Bluetooth trackers, lens/IR finder, magnetic sweep) and a Spyware check (public stalkerware list + accessibility, device-admin, hidden-icon, notification-access, user CA certs, USB debugging). |
@@ -67,10 +67,11 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 - `app/src/main/assets/web/shadow.js` — Shadow Clock: NOAA sun-position equations, EXIF reader, measuring and charts. `guard.js` — the tracker guard's control box.
 - `app/src/main/assets/web/vendor/jsqr.js` — jsQR 1.4.0 (Apache-2.0) QR decoder.
 - `app/src/main/assets/web/vendor/libphonenumber.js` — libphonenumber-js 1.13.17 (MIT), offline phone metadata.
+- `tests/unit-ports.js` — offline unit test for the open-ports lookup: `node tests/unit-ports.js`.
 - `tests/` — desktop test rig: `node tests/devserver.js` then `node tests/run.js domain ip email url hunt watch bg room phone cases small empty qr email2 tail pw watchmail`.
 
 ## Data sources
-dns.google (DNS), rdap.org (registration), crt.sh + CertSpotter (certificate logs), XposedOrNot (breaches), Pwned Passwords (leaked passwords, k-anonymity), ipinfo.io + RIPEstat (hosting), archive.org (history), AssoEchap/stalkerware-indicators (spyware list).
+dns.google (DNS), rdap.org (registration), crt.sh + CertSpotter (certificate logs), Shodan InternetDB (open ports, known CVEs; free for non-commercial use, refreshed about weekly), XposedOrNot (breaches), Pwned Passwords (leaked passwords, k-anonymity), ipinfo.io + RIPEstat (hosting), archive.org (history), AssoEchap/stalkerware-indicators (spyware list).
 
 ## Notes
 - Android only shows Wi-Fi/Bluetooth scan results with Location on — that's an Android rule.

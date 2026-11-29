@@ -12,6 +12,8 @@ Android app. Five tabs:
 
 **New in 1.1:** radar home screen with live stats · the link graph grows live while a pivot runs · a 0–100 risk score with a plain-English verdict and one-tap "next moves" · favicon fingerprint (Shodan/FOFA hash) · email breach check (XposedOrNot) and email watchlist · QR scanner (camera or screenshot) that explains a code before you open it · tracker tail mode (flags a tag that moves with you) · leaked-password check (k-anonymity) · CertSpotter backup when crt.sh is down · automatic retry on rate limits · haptics.
 
+**New in 1.4:** Tracker guard (Sweep → Room → Bluetooth trackers): keeps listening for AirTags, SmartTags, Tiles and Google Find My tags for 2–12 hours with the app closed and the screen off, and sends an alert if one travels with you · Shadow Clock (Pivot home → Shadow clock): works out when a photo was taken from the length and direction of its shadows, or checks a claimed time; reads the photo's own date and GPS if the file still has them.
+
 **New in 1.3:** web app (PWA) + optional relay — see below.
 
 **New in 1.2:** Message Check (share any text/email in — flags scam wording, checks every link, number and crypto wallet) · Is this Wi-Fi safe? (DNS hijack, TLS interception, captive redirects, router ports, public IP) · phone-number intel offline (country, line type, VoIP/premium/one-ring) · shareable Scam Check card image · home-screen widget.
@@ -21,8 +23,8 @@ Everything runs on the phone. No accounts, no API keys, no server.
 ## Web app (new in 1.3)
 The same app runs in any browser as an installable web app (PWA) — `web/`.
 
-**Works on the web:** Pivot (domain, IP, email, link, phone, message), Hunt, Watch (checks while the app is open), QR scanner, lens finder, password leak check, risk score, share card, PDF report, offline phone/QR/message checks.
-**Android only:** Wi-Fi/Bluetooth/network scans, tracker tail mode, spyware app check, Wi-Fi safety, home-screen widget, background alerts.
+**Works on the web:** Pivot (domain, IP, email, link, phone, message), Shadow Clock, Hunt, Watch (checks while the app is open), QR scanner, lens finder, password leak check, risk score, share card, PDF report, offline phone/QR/message checks.
+**Android only:** Wi-Fi/Bluetooth/network scans, tracker tail mode and tracker guard, spyware app check, Wi-Fi safety, home-screen widget, background alerts.
 
 Browsers can only call sources that allow it. Live-website, certificate, redirect and favicon checks need the small **relay** in `web/api/fetch.js` (included). It blocks private/local addresses (re-checked on every redirect, pinned against DNS rebinding), allows only GET/HEAD on ports 80/443/8080/8443, and caps size and time.
 
@@ -61,7 +63,8 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## How it's put together
 - `app/src/main/assets/web/` — the whole interface and engine (HTML/CSS/JS). `engine.js` holds the lookups, graph, lookalikes and watch logic; `app.js` the screens.
-- `app/src/main/java/.../` — native helpers: HTTP + TLS certificate (`Net`), Wi-Fi/Bluetooth (`Radio`), local network scan (`Lan`), app audit (`Audit`), background job (`WatchJob`), notifications.
+- `app/src/main/java/.../` — native helpers: HTTP + TLS certificate (`Net`), Wi-Fi/Bluetooth (`Radio`), local network scan (`Lan`), app audit (`Audit`), background job (`WatchJob`), tracker guard service (`TrackerGuard`), notifications.
+- `app/src/main/assets/web/shadow.js` — Shadow Clock: NOAA sun-position equations, EXIF reader, measuring and charts. `guard.js` — the tracker guard's control box.
 - `app/src/main/assets/web/vendor/jsqr.js` — jsQR 1.4.0 (Apache-2.0) QR decoder.
 - `app/src/main/assets/web/vendor/libphonenumber.js` — libphonenumber-js 1.13.17 (MIT), offline phone metadata.
 - `tests/` — desktop test rig: `node tests/devserver.js` then `node tests/run.js domain ip email url hunt watch bg room phone cases small empty qr email2 tail pw watchmail`.

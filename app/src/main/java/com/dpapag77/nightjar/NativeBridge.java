@@ -136,6 +136,15 @@ final class NativeBridge {
             case "ports":
                 pool.execute(() -> reply(cb, () -> NetCheck.ports(A.optString("host"), A.optJSONArray("ports"), A.optInt("timeout", 600))));
                 break;
+            case "guardStart":
+                reply(cb, () -> { TrackerGuard.start(ctx, A.optInt("hours", 4)); return TrackerGuard.state(ctx); });
+                break;
+            case "guardStop":
+                reply(cb, () -> { TrackerGuard.stop(ctx); return TrackerGuard.state(ctx); });
+                break;
+            case "guardState":
+                reply(cb, () -> TrackerGuard.state(ctx));
+                break;
             case "widget":
                 reply(cb, () -> { NjWidget.save(ctx, A); return true; });
                 break;

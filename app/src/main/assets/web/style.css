@@ -368,3 +368,12 @@ circle.pop { transform-box: fill-box; transform-origin: center; animation: pop .
 .appOnly { opacity: .55; }
 
 @media (max-width: 400px) { .brand small { display: none; } #topStatus { white-space: nowrap; font-size: 10px; } }
+
+/* ---------- Shadow clock ---------- */
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shWrap { margin-top: 8px; border: 1px solid var(--line2); background: #000; line-height: 0; }
+.shWrap canvas { display: block; touch-action: manipulation; cursor: crosshair; }
+.shChart { width: 100%; height: auto; margin-top: 12px; display: block; }
+
+/* ---------- Tracker guard ---------- */
+.guardbox .field select { padding: 10px; }

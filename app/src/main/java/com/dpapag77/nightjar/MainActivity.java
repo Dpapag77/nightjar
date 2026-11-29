@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
             }
         });
         String url = Web.START_URL;
-        if (getIntent() != null && "watch".equals(getIntent().getStringExtra("tab"))) url += "#watch";
+        String tab = getIntent() == null ? null : getIntent().getStringExtra("tab");
+        if ("watch".equals(tab) || "sweep".equals(tab)) url += "#" + tab;
         captureShare(getIntent());
         web.loadUrl(url);
     }
@@ -64,8 +65,9 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if ("watch".equals(intent.getStringExtra("tab"))) {
-            web.evaluateJavascript("location.hash='watch'", null);
+        String tab = intent.getStringExtra("tab");
+        if ("watch".equals(tab) || "sweep".equals(tab)) {
+            web.evaluateJavascript("location.hash='" + tab + "'", null);
         }
         captureShare(intent);
         flushShare();

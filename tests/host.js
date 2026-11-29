@@ -52,6 +52,11 @@
       case 'shareImage': window.__card = a.png.length; window.__calls.push([m, a.text]); return true;
       case 'widget': window.__widget = a; return true;
       case 'info': return { version: '1.0', sdk: 35, model: 'dev', native: false };
+      case 'guardState': return window.__guard || { on: false, scans: 0, trackers: [] };
+      case 'guardStart': window.__calls.push([m, a]); window.__guard = { on: true, started: Date.now(), until: Date.now() + a.hours * 3600e3, scans: 7, lastScan: Date.now() - 50e3, hasFix: true, error: '', trackers: [
+        { addr: '5E:11:22:33:44:55', label: 'Apple Find My tag (AirTag or Find My accessory)', first: Date.now() - 16 * 6e4, last: Date.now() - 50e3, sightings: 6, moved: 2300, rssi: -61, state: 'following' },
+        { addr: '6A:11:22:33:44:56', label: 'Samsung SmartTag', first: Date.now() - 4 * 6e4, last: Date.now() - 50e3, sightings: 2, moved: 0, rssi: -80, state: 'seen' }] }; return window.__guard;
+      case 'guardStop': window.__calls.push([m, a]); window.__guard = { ...(window.__guard || {}), on: false }; return window.__guard;
       default: window.__calls.push([m, a]); return true;
     }
   }

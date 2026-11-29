@@ -51,6 +51,7 @@ window.njShared = text => {
 function renderPivot() {
   const P = S.pivot;
   if (P.run) return renderRunning();
+  if (P.view === 'shadow') return renderShadow();
   if (P.view === 'case' && P.caseId) {
     const c = store.get('cases', []).find(x => x.id === P.caseId);
     if (c) return renderCase(c);
@@ -87,6 +88,7 @@ function renderPivot() {
       <button data-quick="hunt"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>Copycats</button>
       <button data-quick="room"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12L18 6"/></svg>Sweep room</button>
       <button data-quick="phone"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Spyware</button>
+      <button data-quick="shadow"><svg viewBox="0 0 24 24"><circle cx="17" cy="6" r="3"/><path d="M8 20V9M8 20l9-3"/><path d="M3 20h18"/></svg>Shadow clock</button>
     </div>
     <h2>Recent cases</h2>
     ${recent.length ? `<ul class="list">${recent.map(caseRow).join('')}</ul>` : `<div class="empty">${ICON.empty}No cases yet. Your first pivot will appear here.</div>`}
@@ -100,6 +102,7 @@ function renderPivot() {
     else if (q === 'msg') openMessageSheet();
     else if (q === 'wifi') startWifiCheck();
     else if (q === 'hunt') go('hunt');
+    else if (q === 'shadow') openShadowClock();
     else { S.sweep.mode = q; go('sweep'); }
   });
   const inp = $('#pin');
@@ -662,7 +665,8 @@ function renderRoom() {
         <div class="head"><div><b>Tail mode</b><div class="small mute">${W.tail ? `Scan ${W.tail.n} · ${Math.round((Date.now() - W.tail.start) / 60000)} min · next in <span id="tailNext">${W.tail.next}</span>s` : 'Rescans every minute for up to 30 minutes and remembers each tracker. Keep this screen open while you walk or drive.'}</div></div>
         <button class="btn sm ${W.tail ? 'danger' : ''}" id="rTail">${W.tail ? 'Stop' : 'Start'}</button></div>
         ${tailHtml()}
-      </div></div>
+      </div>
+      ${guardBoxHtml()}</div>
 
     <div class="card"><div class="head"><h3>4 · Lens &amp; infrared finder</h3><button class="btn sm" id="rCam">${W.camOn ? 'Stop' : 'Start'}</button></div>
       <p class="small mute">Dim the lights. Use the <b>back</b> camera with the torch and sweep slowly — lenses throw back a tight bright dot (circled). Then try the <b>front</b> camera: it often shows night-vision IR lights as a purple-white glow.</p>
@@ -674,6 +678,7 @@ function renderRoom() {
   if (!IS_WEB) {
     $('#rWifi').onclick = doWifi; $('#rLan').onclick = doLan; $('#rBle').onclick = () => doBle();
     $('#rTail').onclick = () => S.sweep.tail ? stopTail() : startTail();
+    bindGuard();
   }
   $('#rCam').onclick = () => W.camOn ? stopCam() : startCam();
   $('#rMag').onclick = () => W.magOn ? stopMag() : startMag();

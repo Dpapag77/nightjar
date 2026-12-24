@@ -43,10 +43,13 @@ bash web/build.sh
 node web/dev-server.js        # http://localhost:8790 (relay included)
 ```
 
-## Install the ready-made APK
-1. Copy `Nightjar-1.0.apk` to the phone (or download it there).
-2. Tap it. If Android asks, allow your browser/file app to "Install unknown apps".
+## Install on Android
+1. On the phone, open `https://github.com/Dpapag77/nightjar/releases/latest` and tap `nightjar.apk`.
+2. Open the downloaded file and tap Install. If Android asks, allow your browser to "Install unknown apps".
 3. Open Nightjar. Permissions are asked only when a feature needs them.
+
+Every push to `main` builds a new APK and publishes it as the latest release. These test builds are signed with a
+throwaway key per build, so if Android refuses to install a newer one over an older one, uninstall the old one first.
 
 ## Build it yourself with GitHub (no computer setup)
 1. Create a new GitHub repo (e.g. `nightjar`) and upload everything in this folder, including the hidden `.github` folder.

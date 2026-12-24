@@ -7,8 +7,10 @@ android {
         applicationId 'com.dpapag77.nightjar'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '1.4'
+        // GitHub builds number themselves, so each new APK counts as an update.
+        def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+        versionCode 100 + run
+        versionName run ? "1.4.${run}" : '1.4'
     }
     buildTypes {
         release { minifyEnabled false }

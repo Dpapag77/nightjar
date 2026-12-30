@@ -377,3 +377,26 @@ circle.pop { transform-box: fill-box; transform-origin: center; animation: pop .
 
 /* ---------- Tracker guard ---------- */
 .guardbox .field select { padding: 10px; }
+
+/* ---------- Plain English ---------- */
+.plain { color: var(--amber2); font: 13px/1.45 var(--sans); margin: 2px 0 8px; opacity: .85; }
+.kv .plain { grid-column: 1 / -1; margin: -3px 0 9px; padding-left: 10px; border-left: 2px solid var(--line2); }
+.steps li small.plain { color: var(--amber2); margin: 1px 0 0; font-size: 12.5px; }
+.plainOff .plain { display: none; }
+.plainSwitch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin: 12px 0; border: 1px solid var(--line2); background: var(--panel); cursor: pointer; }
+.plainSwitch b { font-size: 14px; } .plainSwitch small { display: block; color: var(--mute); font-size: 12.5px; }
+.guideCard p { margin: 8px 0; }
+.guideCard dl { display: grid; grid-template-columns: 76px 1fr; gap: 4px 10px; margin: 0; font-size: 13.5px; }
+.guideCard dt { color: var(--amber); } .guideCard dd { margin: 0; color: var(--mute); }
+.gloss { margin: 0; } .gloss dt { font-weight: 600; margin-top: 10px; } .gloss dt:first-child { margin-top: 0; } .gloss dd { margin: 0; color: var(--mute); font-size: 14px; }
+
+/* ---------- Home lockdown ---------- */
+.lkFix { font-size: 13px; color: var(--ink); margin-top: 5px; padding-left: 9px; border-left: 2px solid var(--orange); }
+.lkList summary { font: 600 16px var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); padding: 4px 0; }
+.lkList summary small { float: right; font: 12px/22px var(--sans); color: var(--mute); }
+.lkList ol { list-style: none; margin: 8px 0; padding: 0; }
+.lkList li label { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.lkList li input { width: 24px; height: 24px; flex: none; accent-color: var(--amber); }
+.lkList li small { display: block; color: var(--mute); font-size: 13.5px; margin-top: 2px; }
+.lkList li input:checked + span { opacity: .5; }
+.lkContact { display: flex; align-items: flex-end; gap: 8px; } .lkContact .field { flex: 1; } .lkContact .btn { margin-bottom: 10px; text-decoration: none; height: 48px; }

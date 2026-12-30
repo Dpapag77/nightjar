@@ -68,24 +68,24 @@ function summarize(c) {
   if (c.kind === 'ip') {
     const net = fv(c, 'Network'), where = fv(c, 'Location (approx.)'), ptr = fv(c, 'Reverse name');
     out.push(`${t} belongs to ${net || 'an unknown network'}${where ? `, located around ${where}` : ''}.`);
-    if (ptr) out.push(`Its reverse name is ${ptr}.`);
+    if (ptr) out.push(`It goes by the name ${ptr}.`);
   }
   if (dom && c.findings.some(f => f.subject === dom || f.subject === regDomain(dom))) {
     const S = dom;
     const age = fv(c, 'Age', S), reg = fv(c, 'Registrar', S);
-    if (c.flags.some(f => /does not exist in DNS/.test(f.text))) out.push(`${dom} doesn't exist in DNS anymore.`);
+    if (c.flags.some(f => /does not exist in DNS/.test(f.text))) out.push(`${dom} isn’t a working website name right now.`);
     else {
       if (age) out.push(`${dom} was registered ${humanAge(parseInt(age))} ago${reg ? ` through ${reg}` : ''}.`);
       const host = c.findings.find(f => f.group === 'Hosting' && f.subject === S);
-      if (host) out.push(`It's hosted on ${host.value.split(' · ')[0].replace(/^AS\d+ — /, '')}.`);
+      if (host) out.push(`It runs on computers from ${host.value.split(' · ')[0].replace(/^AS\d+ — /, '')}.`);
       const subs = fv(c, 'Subdomains found', S);
       const n = subs && subs !== 'none' ? subs.split(', ').length : 0;
-      if (n) out.push(`Certificate logs reveal ${plural(n, 'subdomain')}.`);
+      if (n) out.push(`It has ${plural(n, 'other address', 'other addresses')} under the same name.`);
       const first = fv(c, 'First archived', S);
       if (first) out.push(`The web archive first saw it in ${first.slice(0, 4)}.`);
       const dmarc = fv(c, 'DMARC', S);
       if (dmarc === 'missing') out.push('Nothing stops other people sending email that claims to come from it.');
-      else if (dmarc && /p=none/i.test(dmarc)) out.push('Its email protection only monitors, so spoofed mail still gets through.');
+      else if (dmarc && /p=none/i.test(dmarc)) out.push('It watches for fake email using its name but doesn’t block it.');
     }
   }
   return out.join(' ');

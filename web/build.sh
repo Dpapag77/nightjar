@@ -3,7 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 SRC=../app/src/main/assets/web
-VERSION=$(grep -o "versionName '[^']*'" ../app/build.gradle | cut -d"'" -f2)
+VERSION=$(grep "versionName" ../app/build.gradle | grep -oE "'[0-9.]+'" | tr -d "'")
+# A new name per build makes installed copies drop their old offline files.
+VERSION="$VERSION${GITHUB_RUN_NUMBER:+-$GITHUB_RUN_NUMBER}"
 rm -rf public && mkdir -p public/vendor
 cp "$SRC"/*.js "$SRC"/*.css public/
 cp "$SRC"/vendor/*.js public/vendor/

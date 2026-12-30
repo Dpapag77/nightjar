@@ -70,6 +70,8 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 - `app/src/main/assets/web/shadow.js` — Shadow Clock: NOAA sun-position equations, EXIF reader, measuring and charts. `guard.js` — the tracker guard's control box.
 - `app/src/main/assets/web/vendor/jsqr.js` — jsQR 1.4.0 (Apache-2.0) QR decoder.
 - `app/src/main/assets/web/vendor/libphonenumber.js` — libphonenumber-js 1.13.17 (MIT), offline phone metadata.
+- `app/src/main/assets/web/plain.js` — Plain English: what each check looks for and what each result means, plus the guide screen.
+- `app/src/main/assets/web/lockdown.js` — Home lockdown: device list, emergency steps and contacts. Stored on the device, works offline.
 - `tests/unit-ports.js` — offline unit test for the open-ports lookup: `node tests/unit-ports.js`.
 - `tests/` — desktop test rig: `node tests/devserver.js` then `node tests/run.js domain ip email url hunt watch bg room phone cases small empty qr email2 tail pw watchmail`.
 

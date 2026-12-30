@@ -52,6 +52,8 @@ function renderPivot() {
   const P = S.pivot;
   if (P.run) return renderRunning();
   if (P.view === 'shadow') return renderShadow();
+  if (P.view === 'lockdown') return renderLockdown();
+  if (P.view === 'guide') return renderGuide();
   if (P.view === 'case' && P.caseId) {
     const c = store.get('cases', []).find(x => x.id === P.caseId);
     if (c) return renderCase(c);
@@ -89,6 +91,8 @@ function renderPivot() {
       <button data-quick="room"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12L18 6"/></svg>Sweep room</button>
       <button data-quick="phone"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Spyware</button>
       <button data-quick="shadow"><svg viewBox="0 0 24 24"><circle cx="17" cy="6" r="3"/><path d="M8 20V9M8 20l9-3"/><path d="M3 20h18"/></svg>Shadow clock</button>
+      <button data-quick="lockdown"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/><rect x="9" y="13" width="6" height="5"/><path d="M10 13v-1.5a2 2 0 0 1 4 0V13"/></svg>Home lockdown</button>
+      <button data-quick="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.5v.5"/></svg>What’s all this?</button>
     </div>
     <h2>Recent cases</h2>
     ${recent.length ? `<ul class="list">${recent.map(caseRow).join('')}</ul>` : `<div class="empty">${ICON.empty}No cases yet. Your first pivot will appear here.</div>`}
@@ -96,15 +100,7 @@ function renderPivot() {
   startRadar($('#radar'), blips);
   $$('[data-goto]').forEach(b => b.onclick = () => go(b.dataset.goto));
   $('#pqr').onclick = openScanner;
-  $$('[data-quick]').forEach(b => b.onclick = () => {
-    const q = b.dataset.quick;
-    if (q === 'qr') openScanner();
-    else if (q === 'msg') openMessageSheet();
-    else if (q === 'wifi') startWifiCheck();
-    else if (q === 'hunt') go('hunt');
-    else if (q === 'shadow') openShadowClock();
-    else { S.sweep.mode = q; go('sweep'); }
-  });
+  $$('[data-quick]').forEach(b => b.onclick = () => quickAction(b.dataset.quick));
   const inp = $('#pin');
   const hint = () => {
     P.draft = inp.value; const t = parseTarget(inp.value);
@@ -115,6 +111,17 @@ function renderPivot() {
   $('#pf').addEventListener('submit', submit); $('#prun').addEventListener('click', submit);
   $$('[data-try]').forEach(b => b.addEventListener('click', () => { inp.value = b.dataset.try; hint(); }));
   bindCaseRows();
+}
+
+function quickAction(q) {
+  if (q === 'qr') openScanner();
+  else if (q === 'msg') openMessageSheet();
+  else if (q === 'wifi') startWifiCheck();
+  else if (q === 'shadow') openShadowClock();
+  else if (q === 'lockdown') openLockdown();
+  else if (q === 'guide') openGuide();
+  else if (q === 'room' || q === 'phone') { S.sweep.mode = q; go('sweep'); }
+  else go(q);
 }
 
 function caseRow(c) {
@@ -157,7 +164,7 @@ async function startPivot(target, existingCase, note) {
 function stepsHtml(steps) {
   return `<ul class="steps">${steps.map(s => s.status === 'head'
     ? `<li style="border:0;padding-top:14px"><span class="kicker">${esc(s.name)}</span></li>`
-    : `<li class="${s.status}"><i></i><div>${esc(s.name)}${s.note ? `<small>${esc(s.note)}</small>` : ''}</div></li>`).join('')}</ul>`;
+    : `<li class="${s.status}"><i></i><div>${esc(s.name)}${s.note ? `<small>${esc(s.note)}</small>` : ''}${plainStep(s.name) ? `<small class="plain">${esc(plainStep(s.name))}</small>` : ''}</div></li>`).join('')}</ul>`;
 }
 function renderRunning() {
   const run = S.pivot.run, c = run.c;
@@ -253,6 +260,7 @@ function briefHtml(c) {
       ${sum ? `<p class="vsum">${esc(sum)}</p>` : ''}
       ${c.favicon?.img ? `<div class="fav"><img src="${c.favicon.img}" alt=""><span class="small mute">favicon · hash <span class="mono">${c.favicon.hash}</span></span></div>` : ''}
     </div>
+    ${plainSwitchHtml()}
     ${c.message ? `<div class="kicker" style="margin:18px 0 6px">The message</div><div class="msgBox">${highlightMessage(c.message, c.hits || [])}</div>` : ''}
     ${c.checks ? `<div class="kicker" style="margin:18px 0 6px">Checklist</div><ul class="checks">${c.checks.map(k => `<li class="${k.level || 'info'}"><i></i><div><b>${esc(k.title)}</b><small>${esc(k.text)}</small></div></li>`).join('')}</ul>` : ''}
     ${moves.length ? `<div class="kicker" style="margin:18px 0 6px">Next moves</div><div class="moves">${moves.map((m, i) => `<button class="move" data-move="${i}"><span><b>${esc(m.label)}</b><small>${esc(m.why)}</small></span><i>${m.act.type === 'link' ? '↗' : '→'}</i></button>`).join('')}</div>` : ''}`;
@@ -267,10 +275,11 @@ function briefHtml(c) {
         if (f.long && f.value.length > 300) v = `<details><summary>${esc(f.value.split(/,|→/).length)} items</summary><div class="mono">${v}</div></details>`;
         if (f.pivot) v += ` <button class="btn sm ghost" data-search="${esc(f.pivot)}">Search ↗</button>`;
         if (f.links) v += ' ' + f.links.map(([l, u]) => `<a class="btn sm ghost" href="${esc(u)}" target="_blank">${esc(l)} ↗</a>`).join(' ');
-        return `<dt>${esc(f.label)}</dt><dd class="${f.mono || f.long ? 'mono' : ''}">${v}</dd>`;
+        const why = plainFinding(group, f.label, f.value);
+        return `<dt>${esc(f.label)}</dt><dd class="${f.mono || f.long ? 'mono' : ''}">${v}</dd>${why ? `<dd class="plain">${esc(why)}</dd>` : ''}`;
       };
       const shown = items.length > 10 ? items.slice(0, 8) : items, rest = items.length > 10 ? items.slice(8) : [];
-      html += `<div class="card"><div class="kicker" style="margin-bottom:10px">${esc(group)}${items.length > 10 ? ` · ${items.length}` : ''}</div><dl class="kv">${shown.map(row).join('')}</dl>
+      html += `<div class="card"><div class="kicker" style="margin-bottom:10px">${esc(group)}${items.length > 10 ? ` · ${items.length}` : ''}</div>${plainP(PLAIN_GROUPS[group])}<dl class="kv">${shown.map(row).join('')}</dl>
         ${rest.length ? `<details><summary>${rest.length} more</summary><dl class="kv">${rest.map(row).join('')}</dl></details>` : ''}</div>`;
     }
   }
@@ -399,6 +408,7 @@ function nodeSheet(c, id) {
   openSheet(`
     <div class="kicker" style="color:${NODE_STYLE[n.type]?.[0]}">${NODE_STYLE[n.type]?.[1] || n.type}</div>
     <h3 class="mono" style="font-size:16px;margin:6px 0 10px;word-break:break-all">${esc(value)}</h3>
+    ${plainP(PLAIN_NODES[n.type])}
     <dl class="kv">
       ${d.org ? `<dt>Org</dt><dd>${esc(d.org)}</dd>` : ''}${d.where ? `<dt>Location</dt><dd>${esc(d.where)}</dd>` : ''}
       ${d.holder ? `<dt>Holder</dt><dd>${esc(d.holder)}</dd>` : ''}${d.prefix ? `<dt>Prefix</dt><dd class="mono">${esc(d.prefix)}</dd>` : ''}
@@ -651,7 +661,7 @@ function renderRoom() {
   $('#sbody').innerHTML = `
     <p class="mute">For a rental, hotel or meeting room. Run each check; together they catch most hidden cameras, recorders and trackers. No single check is proof.</p>
     ${sum ? `<div class="flag ${/[1-9]/.test(sum) ? 'med' : 'ok'}"><b>SO FAR</b><span>${esc(sum)}</span></div>` : ''}
-
+    ${IS_WEB ? '' : plainSwitchHtml()}
     ${IS_WEB ? '<div class="note">Checks 1–3 need the Android app: browsers can’t scan Wi-Fi, your local network or Bluetooth. The lens finder and magnetic sweep work here.</div>' : ''}
     <div class="card ${IS_WEB ? 'appOnly' : ''}"><div class="head"><h3>1 · Wi-Fi networks nearby</h3>${IS_WEB ? '<span class="chip">Android app</span>' : `<button class="btn sm" id="rWifi">${W.wifi ? 'Rescan' : 'Scan'}</button>`}</div>
       <p class="small mute">Cameras often broadcast their own setup network.</p><div id="oWifi">${wifiHtml()}</div></div>
@@ -704,6 +714,7 @@ function wifiHtml() {
   const near = lvl => lvl > -50 ? 'very close' : lvl > -65 ? 'close' : lvl > -75 ? 'nearby' : 'far';
   return `${w.flagged.length ? w.flagged.map(n => `<div class="flag high"><b>CHECK</b><span><span class="mono">${esc(n.ssid || '(hidden network)')}</span> · ${n.level} dBm (${near(n.level)})<br><span class="small mute">${n.ssid ? 'Name matches a camera or smart-device brand/setup pattern.' : 'Hidden network with a strong signal — something close is broadcasting.'}</span></span></div>`).join('')
     : '<div class="flag ok"><b>CLEAR</b><span>No camera-style network names nearby.</span></div>'}
+    ${plainP('The number is signal strength. Closer to zero means closer to you, so −45 is in the room and −80 is far away.')}
     <details><summary>All ${w.nets.length} networks${w.fresh ? '' : ' (cached — Android limits scans)'}</summary><ul class="list">${w.nets.map(n => `<li><div class="main"><div class="t mono" style="font-size:13px">${esc(n.ssid || '(hidden)')}</div><div class="s">${esc(n.bssid)} · ${n.freq} MHz</div></div><span class="mono small">${n.level}</span></li>`).join('')}</ul></details>`;
 }
 
@@ -735,6 +746,7 @@ function lanHtml() {
     ${h.cam === 'likely' ? '<span class="chip hi">camera?</span>' : h.cam === 'possible' ? '<span class="chip med">maybe</span>' : ''}</li>`;
   return `${l.likely.length ? `<div class="flag high"><b>FOUND</b><span>${plural(l.likely.length, 'device')} on this network behave${l.likely.length === 1 ? 's' : ''} like a camera or video recorder.</span></div>` : '<div class="flag ok"><b>CLEAR</b><span>No device streaming video or showing a camera web page.</span></div>'}
     ${l.possible.length ? `<div class="flag med"><b>MAYBE</b><span>${plural(l.possible.length, 'device')} with ports cameras sometimes use.</span></div>` : ''}
+    ${plainP('Each row is one gadget on this Wi-Fi. The numbers with dots are its address here. The other numbers are “doors” it left open, which hint at what it is.')}
     <ul class="list">${[...l.likely, ...l.possible].map(hostLi).join('')}</ul>
     <details><summary>All ${l.hosts.length} responding devices</summary><ul class="list">${l.hosts.map(hostLi).join('')}</ul></details>
     <p class="note">Scanned ${l.scanned} addresses around ${esc(l.self)}. Some networks hide devices from each other (guest Wi-Fi) — a clean result there proves less.</p>`;
@@ -812,6 +824,7 @@ function bleHtml() {
   const dist = r => r > -55 ? 'within ~1 m' : r > -70 ? 'a few metres' : 'further away';
   const li = d => `<li><div class="main"><div class="t small">${esc(d.cls ? d.cls[1] : d.name || 'Unnamed device')}</div><div class="s mono">${esc(d.addr)}${d.name && d.cls ? ' · ' + esc(d.name) : ''} · ${d.rssi} dBm (${dist(d.rssi)})</div></div>${d.cls ? `<span class="chip ${d.cls[0]}">${d.cls[0] === 'hi' ? 'tracker' : 'check'}</span>` : ''}</li>`;
   return `${b.trackers.length ? `<div class="flag high"><b>FOUND</b><span>${plural(b.trackers.length, 'tracker')} nearby. If one keeps showing up in different places you go, it may be travelling with you.</span></div>` : '<div class="flag ok"><b>CLEAR</b><span>No item trackers heard in 15 seconds.</span></div>'}
+    ${plainP('The code with colons is the gadget’s ID. dBm is signal strength: closer to zero means closer to you.')}
     <ul class="list">${[...b.trackers, ...b.odd].map(li).join('')}</ul>
     <details><summary>All ${b.devs.length} Bluetooth devices</summary><ul class="list">${b.devs.map(li).join('')}</ul></details>`;
 }
@@ -874,7 +887,8 @@ let magOff = null, magBase = null, magPeak = 0, audioCtx = null, lastBeep = 0;
 function magHtml() {
   return `<div class="row"><div class="big" id="magV">--<small> µT</small></div><span class="grow"></span><button class="btn sm" id="magCal">Calibrate</button></div>
     <div class="meter" style="margin-top:10px"><i id="magBar" style="width:0"></i></div>
-    <p class="small mute" id="magTxt">${magBase == null ? 'Calibrate in open air first.' : `Baseline ${magBase.toFixed(0)} µT. Sweep slowly; a jump of 20+ is worth a closer look.`}</p>`;
+    <p class="small mute" id="magTxt">${magBase == null ? 'Calibrate in open air first.' : `Baseline ${magBase.toFixed(0)} µT. Sweep slowly; a jump of 20+ is worth a closer look.`}</p>
+    ${plainP('This measures magnetism. Metal and electronics make it rise, so a jump is a reason to look, not proof of a bug.')}`;
 }
 async function startMag() {
   try { await N.call('magStart'); S.sweep.magOn = true; magBase = null; magPeak = 0; renderRoom(); }
@@ -1161,6 +1175,7 @@ function boot() {
     document.addEventListener('click', e => { if (e.target.closest('[data-settings]')) { e.preventDefault(); openSettings(); } });
     startForegroundWatch();
   }
+  applyPlain();
   render();
 }
 if (!BG) boot();
